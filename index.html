@@ -44,7 +44,12 @@
   @media (max-width:760px){ :root{ --margin: 24px; --header-h:84px; } }
 
   *,*::before,*::after{ box-sizing:border-box; }
-  html{ scroll-behavior:smooth; }
+  /* scroll-behavior:smooth removed: it actively fights GSAP ScrollTrigger's pinned
+     stack below -- native smooth-scroll keeps animating toward an anchor target while
+     the pin-spacer resizes mid-flight, so the browser overshoots/undershoots and the
+     whole stacking sequence appears to skip or glitch. ScrollTrigger's own `scrub`
+     already provides all the smoothing the page needs. */
+  html{ scroll-behavior:auto; }
   body{
     margin:0; background:var(--bg); color:var(--ink);
     font-family:var(--font); font-size:16px; line-height:1.6;
@@ -121,7 +126,7 @@
     border:1px solid rgba(255,255,255,.7); border-radius:var(--radius-pill);
     padding:var(--space-4) var(--space-5);
   }
-  .nav-links a{ font-size:14px; font-weight:500; letter-spacing:-0.4px; color:var(--blue); }
+  .nav-links a{ font-size:14px; font-weight:500; letter-spacing:-0.4px; color:var(--blue); transition:color .15s var(--ease-out); }
   .nav-links a:hover{ color:var(--blue-dark); }
 
   .nav-cta{
@@ -318,6 +323,13 @@
   .story-cta-collage img:nth-child(1){ width:70%; left:52%; top:26%; z-index:1; }
   .story-cta-collage img:nth-child(2){ width:57%; left:19%; top:2%; z-index:3; }
   .story-cta-collage img:nth-child(3){ width:56%; left:-22%; top:29%; z-index:2; }
+  /* Collage pieces drop in just after the wrapper settles, each a beat apart,
+     so the three photos read as dealt rather than appearing as one flat block. */
+  .story-cta-collage.reveal img{ opacity:0; transform:translateY(24px); transition:opacity .5s var(--ease-out), transform .5s var(--ease-out); }
+  .story-cta-collage.reveal.is-visible img{ opacity:1; transform:none; }
+  .story-cta-collage.reveal img:nth-child(1){ transition-delay:0s; }
+  .story-cta-collage.reveal img:nth-child(2){ transition-delay:.07s; }
+  .story-cta-collage.reveal img:nth-child(3){ transition-delay:.14s; }
 
   /* ---------- Work ---------- */
   /* Flat, static background -- #171822 sampled directly from the approved reference; no gradient, no movement. */
@@ -326,7 +338,7 @@
   .work-title{
     font-family:var(--font-display); font-weight:500; color:#fff;
     font-size:clamp(1.9rem,3.8vw,3rem); letter-spacing:-0.28px; line-height:1.1667;
-    max-width:680px; margin:0 0 40px;
+    max-width:680px; margin:0 0 var(--space-5);
   }
 
   .work-stack{ display:flex; flex-direction:column; gap:40px; }
@@ -340,7 +352,8 @@
   .work-stack-title{ display:flex; align-items:center; gap:12px; font-size:1.25rem; font-weight:700; letter-spacing:-.4px; color:#000; }
   .work-stack-icon{ width:23px; height:23px; flex-shrink:0; }
   .work-stack-head p{ color:#757575; font-size:.875rem; line-height:1.4; letter-spacing:-.4px; }
-  .work-stack-link{ align-self:flex-start; font-weight:600; font-size:.875rem; color:var(--blue); border-bottom:1px solid var(--blue); padding-bottom:8px; }
+  .work-stack-link{ align-self:flex-start; font-weight:600; font-size:.875rem; color:var(--blue); border-bottom:1px solid var(--blue); padding-bottom:8px; transition:color .15s var(--ease-out), border-color .15s var(--ease-out); }
+  .work-stack-link:not([aria-disabled="true"]):hover{ color:var(--blue-dark); border-color:var(--blue-dark); }
   .work-stack-link[aria-disabled="true"]{ color:var(--ink-muted); border-bottom-color:var(--rule-strong); cursor:default; }
   .work-stack-media{ flex:1 1 auto; position:relative; border-radius:16px; overflow:hidden; background:var(--surface-2); min-width:0; }
   .work-stack-media img{ width:100%; height:100%; object-fit:cover; display:block; }
@@ -348,8 +361,11 @@
   /* Layered card entrance: the card settles in first, then its image and text
      layers settle a beat after at slightly different distances -- a simple,
      scroll-triggered reveal with no pinning, no scroll-jacking, no background motion. */
-  .work-stack-card{ opacity:0; transform:translateY(40px); transition:opacity .7s var(--ease-out), transform .7s var(--ease-out); }
+  .work-stack-card{ opacity:0; transform:translateY(40px); transition:opacity .7s var(--ease-out), transform .7s var(--ease-out), box-shadow .2s var(--ease-out); }
   .work-stack-card.is-visible{ opacity:1; transform:translateY(0); }
+  @media (hover:hover) and (pointer:fine){
+    .work-stack-card:hover{ box-shadow:0 16px 40px -18px rgba(20,21,26,.22); }
+  }
   .work-stack-media{ transform:translateY(22px); transition:transform .8s var(--ease-out) .08s; }
   .work-stack-card.is-visible .work-stack-media{ transform:translateY(0); }
   .work-stack-content{ transform:translateY(14px); opacity:0; transition:transform .6s var(--ease-out) .05s, opacity .6s var(--ease-out) .05s; }
@@ -359,6 +375,21 @@
     .work-stack-card{ flex-direction:column; aspect-ratio:auto; }
     .work-stack-content{ flex-basis:auto; }
     .work-stack-media{ order:-1; aspect-ratio:8/5; flex:0 0 auto; }
+  }
+
+  /* ---------- Work: pinned overlapping-card stack (tablet/desktop only) ----------
+     `.is-stacked` is added by JS only when GSAP+ScrollTrigger loaded and the user
+     hasn't requested reduced motion; otherwise the plain scroll-reveal list above
+     stays exactly as it was. All 5 cards share one grid cell (classic CSS-grid
+     overlap trick) so GSAP only ever has to touch `transform`, nothing else. */
+  @media (min-width:641px){
+    .work-stack.is-stacked{ display:grid; height:100vh; align-items:start; padding-top:calc(var(--header-h) + var(--space-5)); gap:0; overflow:hidden; }
+    .work-stack.is-stacked .work-stack-card{
+      grid-area:1/1/2/2; width:100%; opacity:1;
+      transition:box-shadow .2s var(--ease-out);
+    }
+    .work-stack.is-stacked .work-stack-media,
+    .work-stack.is-stacked .work-stack-content{ opacity:1; transform:none; transition:none; }
   }
 
   .work-tags-v2{ display:flex; gap:var(--space-2); flex-wrap:wrap; }
@@ -576,10 +607,10 @@
               </div>
               <div class="work-tags-v2"><span>Fintech</span><span>Agentic UX</span><span>Microfinance</span><span>Mobile App</span></div>
             </div>
-            <a class="work-stack-link" href="https://play.google.com/store/apps/details?id=com.bracits.progoti&hl=en" target="_blank" rel="noopener noreferrer">View on Play Store</a>
+            <span class="work-stack-link" aria-disabled="true">View Case Study</span>
           </div>
           <div class="work-stack-media">
-            <img src="assets/work-agami.png" alt="Agami banking app screens showing a loan dashboard, savings options, and transaction history in Bangla" loading="lazy" decoding="async">
+            <img src="assets/work-agami.svg" alt="Agami banking app screens showing a loan dashboard, savings options, and transaction history in Bangla" loading="lazy" decoding="async">
           </div>
         </article>
 
@@ -595,7 +626,7 @@
             <span class="work-stack-link" aria-disabled="true">View Case Study</span>
           </div>
           <div class="work-stack-media">
-            <img src="assets/work-edms.png" alt="EDMS enterprise app screens showing module list, master roll list, and batch details form" loading="lazy" decoding="async">
+            <img src="assets/work-edms.svg" alt="EDMS enterprise app screens showing module list, master roll list, and batch details form" loading="lazy" decoding="async">
           </div>
         </article>
 
@@ -608,10 +639,10 @@
               </div>
               <div class="work-tags-v2"><span>EdTech</span><span>Web Platform</span></div>
             </div>
-            <a class="work-stack-link" href="https://careerhub.brac.net/" target="_blank" rel="noopener noreferrer">View Live Website</a>
+            <span class="work-stack-link" aria-disabled="true">View Case Study</span>
           </div>
           <div class="work-stack-media">
-            <img src="assets/work-sdp.png" alt="SDP Career Hub dashboard showing onboarding, counseling session, and profile completion progress" loading="lazy" decoding="async">
+            <img src="assets/work-sdp.svg" alt="SDP Career Hub dashboard showing onboarding, counseling session, and profile completion progress" loading="lazy" decoding="async">
           </div>
         </article>
 
@@ -624,10 +655,10 @@
               </div>
               <div class="work-tags-v2"><span>SaaS</span><span>Dashboard</span></div>
             </div>
-            <a class="work-stack-link" href="https://soppiya.com/" target="_blank" rel="noopener noreferrer">View Live Website</a>
+            <span class="work-stack-link" aria-disabled="true">View Case Study</span>
           </div>
           <div class="work-stack-media">
-            <img src="assets/work-soppiya.png" alt="Soppiya SaaS dashboard showing a product management table with status, inventory and sales channels" loading="lazy" decoding="async">
+            <img src="assets/work-soppiya.svg" alt="Soppiya SaaS dashboard showing a product management table with status, inventory and sales channels" loading="lazy" decoding="async">
           </div>
         </article>
 
@@ -643,7 +674,7 @@
             <span class="work-stack-link" aria-disabled="true">View Case Study</span>
           </div>
           <div class="work-stack-media">
-            <img src="assets/work-design-system.png" alt="Design System playbook showing typography, iconography, color palette, buttons, tables and form field specimens" loading="lazy" decoding="async">
+            <img src="assets/work-design-system.svg" alt="Design System playbook showing typography, iconography, color palette, buttons, tables and form field specimens" loading="lazy" decoding="async">
           </div>
         </article>
 
@@ -794,6 +825,8 @@
   </div>
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 <script>
 (function(){
   "use strict";
@@ -935,8 +968,26 @@
     header.classList.toggle('is-scrolled', window.scrollY > 8);
   }
 
+  /* ---------- Hero: scroll parallax on the background wash + flowers ----------
+     Drifts the two layers at different fractions of scroll speed while the hero
+     is still in view, then stops doing any work once it's scrolled past --
+     transform-only, no JS under reduced-motion. */
+  var heroSection = document.querySelector('.hero');
+  var heroWash = document.querySelector('.hero-bg .wash');
+  var heroFlowers = document.querySelector('.hero-flowers');
+  var reduceMotionParallax = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function updateHeroParallax(){
+    if(!heroSection || reduceMotionParallax) return;
+    var heroH = heroSection.offsetHeight;
+    var y = window.scrollY;
+    if(y > heroH){ return; } // out of view -- leave transforms as last set, no further work
+    if(heroWash){ heroWash.style.transform = 'translateY(' + (y * 0.12).toFixed(1) + 'px)'; }
+    if(heroFlowers){ heroFlowers.style.transform = 'translateY(' + (y * 0.22).toFixed(1) + 'px)'; }
+  }
+
   function onScrollFrame(){
     updateHeaderGlass();
+    updateHeroParallax();
     ticking = false;
   }
   window.addEventListener('scroll', function(){
@@ -959,6 +1010,63 @@
     } else {
       cards.forEach(function(card){ card.classList.add('is-visible'); });
     }
+  })();
+
+  /* ---------- Work: pinned overlapping-card stack (tablet/desktop) ----------
+     Each project slides up from the bottom and covers the one before it; every
+     already-settled card recedes a little further (smaller scale, nudged up)
+     each time a new one arrives, so a few previous cards stay visible as thin
+     layered slivers behind the current one. Falls back to the plain reveal
+     list above on narrow screens, reduced-motion, or if the CDN failed to load. */
+  (function(){
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if(typeof window.gsap === 'undefined' || typeof window.ScrollTrigger === 'undefined') return;
+
+    var workStack = document.getElementById('workStack');
+    var stackCards = workStack ? Array.prototype.slice.call(workStack.querySelectorAll('.work-stack-card')) : [];
+    if(!workStack || stackCards.length < 2) return;
+
+    gsap.registerPlugin(ScrollTrigger);
+    var mm = gsap.matchMedia();
+
+    mm.add('(min-width: 641px)', function(){
+      workStack.classList.add('is-stacked');
+
+      var PEEK = 16;        // px each settled card is nudged up per card stacked on top of it
+      var SCALE_STEP = 0.035; // scale lost per card stacked on top
+
+      var belowFold = window.innerHeight + 40; // true off-screen distance -- a card's own box is shorter than the viewport, so a %-based offset isn't enough to clear it
+      stackCards.forEach(function(card, i){
+        gsap.set(card, { y: i === 0 ? 0 : belowFold, scale: 1, zIndex: i + 1, force3D: true });
+      });
+
+      var tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: workStack,
+          start: 'top top',
+          end: function(){ return '+=' + (window.innerHeight * (stackCards.length - 1)); },
+          pin: true,
+          scrub: 1,
+          anticipatePin: 1,
+          invalidateOnRefresh: true
+        }
+      });
+
+      stackCards.forEach(function(card, i){
+        if(i === 0) return;
+        tl.to(card, { y: 0, duration: 1, ease: 'none' }, i - 1);
+        for(var k = 0; k < i; k++){
+          tl.to(stackCards[k], { scale: 1 - SCALE_STEP * (i - k), y: -PEEK * (i - k), duration: 1, ease: 'none' }, i - 1);
+        }
+      });
+
+      return function(){
+        workStack.classList.remove('is-stacked');
+        if(tl.scrollTrigger){ tl.scrollTrigger.kill(); }
+        tl.kill();
+        gsap.set(stackCards, { clearProps: 'all' });
+      };
+    });
   })();
 
   /* ---------- Photo stack: drag-to-swipe (mouse + touch via Pointer Events) ---------- */
