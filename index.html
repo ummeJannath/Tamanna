@@ -160,8 +160,8 @@
   /* ---------- Hero ---------- */
   .hero{ min-height:860px; display:flex; align-items:center; overflow:hidden; position:relative; }
   .hero-inner{
-    grid-column:1/-1; position:relative; z-index:1; max-width:907px; margin:0 auto; text-align:center;
-    display:flex; flex-direction:column; align-items:center; gap:36px;
+    grid-column:1/-1; position:relative; z-index:1; max-width:907px; text-align:left;
+    display:flex; flex-direction:column; align-items:flex-start; gap:36px;
   }
 
   .hero-eyebrow{
@@ -194,40 +194,38 @@
       radial-gradient(760px 520px at 10% 92%, var(--yellow-tint), transparent 58%),
       radial-gradient(760px 520px at 92% 88%, var(--red-tint), transparent 58%);
   }
-  /* ---------- Hero: decorative flowers ---------- */
-  .hero-flowers{
-    position:absolute; right:4%; bottom:0; z-index:0; pointer-events:none;
-    display:flex; align-items:flex-end; gap:30px;
-    opacity:0; transition:opacity 1s var(--ease-out);
+  /* ---------- Hero: cursor-reactive dot field ----------
+     A dense field of tiny muted dots covers the hero. Dots near the live
+     cursor position grow into one of the real flower icons and fade back
+     down to a small gray dot again once the cursor moves away -- a quiet
+     field that blooms where you are and settles once you leave. */
+  .hero-dots{ position:absolute; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+  .hero-dot{
+    position:absolute; top:0; left:0; width:16px; height:16px; margin:-8px 0 0 -8px;
   }
-  .hero-flowers.hw-in{ opacity:1; }
-  @media (max-width:1300px){ .hero-flowers{ display:none; } }
-  .hero-flower{ display:block; transform-origin:50% 100%; }
-  .hero-flower.f1{ width:52px; height:134px; animation:sway-a 5.6s ease-in-out -0.4s infinite; }
-  .hero-flower.f2{ width:57px; height:128px; animation:sway-b 6.8s ease-in-out -2.1s infinite; }
-  .hero-flower.f3{ width:40px; height:143px; animation:sway-c 5s ease-in-out -3.2s infinite; }
-  .hero-flower.f4{ width:67px; height:114px; animation:sway-d 6.3s ease-in-out -1.2s infinite; }
+  .hero-dot .dot-glyph{
+    position:absolute; inset:0; margin:auto; width:3.5px; height:3.5px;
+    border-radius:50%; background:#CDD1DC;
+    transition:opacity .25s var(--ease-out);
+  }
+  .hero-dot .dot-flower{
+    position:absolute; inset:0; margin:auto; width:100%; height:100%;
+    opacity:0; transform:scale(.3) rotate(var(--rot, 0deg));
+    transition:opacity .3s var(--spring-ease), transform .3s var(--spring-ease);
+  }
+  .hero-dot.is-active .dot-glyph{ opacity:0; }
+  .hero-dot.is-active .dot-flower{ opacity:1; transform:scale(1) rotate(var(--rot, 0deg)); }
 
-  @keyframes sway-a{
-    0%{ transform:rotate(-3deg) translateX(0); }
-    50%{ transform:rotate(2.2deg) translateX(2px); }
-    100%{ transform:rotate(-3deg) translateX(0); }
+  .hero-cursor-mark{
+    position:absolute; top:0; left:0; width:16px; height:16px; margin:-8px 0 0 -8px;
+    border-radius:50%; border:1.5px solid var(--bloom-color, var(--blue));
+    opacity:0; transition:opacity .2s var(--ease-out);
   }
-  @keyframes sway-b{
-    0%{ transform:rotate(2.4deg) translateX(1px); }
-    50%{ transform:rotate(-2.8deg) translateX(-2px); }
-    100%{ transform:rotate(2.4deg) translateX(1px); }
+  .hero-cursor-mark::after{
+    content:""; position:absolute; inset:0; margin:auto; width:5px; height:5px;
+    border-radius:50%; background:var(--bloom-color, var(--blue));
   }
-  @keyframes sway-c{
-    0%{ transform:rotate(-2.6deg) translateX(-1px); }
-    50%{ transform:rotate(3.1deg) translateX(1.5px); }
-    100%{ transform:rotate(-2.6deg) translateX(-1px); }
-  }
-  @keyframes sway-d{
-    0%{ transform:rotate(3deg) translateX(1px); }
-    50%{ transform:rotate(-2.1deg) translateX(-1.5px); }
-    100%{ transform:rotate(3deg) translateX(1px); }
-  }
+  .hero-cursor-mark.is-active{ opacity:1; }
 
   /* ---------- Hero: headline word/line reveal ---------- */
   /* Each visual line becomes its own clipping box (measured at runtime, so
@@ -241,12 +239,9 @@
     will-change:transform,opacity;
   }
   .hero h1 .hw.hw-in{ opacity:1; transform:translateY(0); }
-  /* Highlighted words (trusted / clarity / experiences): an editorial italic serif
-     from the moment they appear, with a quiet color shift as a distinct, later step. */
-  .hero h1 .hw-highlight{
-    font-family:"EB Garamond", var(--font-display), serif; font-style:italic; font-weight:500;
-  }
-  .hero h1 .hw-highlight.hw-accent{ color:var(--blue); }
+  /* Tail words fade to a muted gray as a distinct, later step once the whole
+     line has landed -- a two-tone read rather than a highlight color. */
+  .hero h1 .hw-tail.hw-faded{ color:var(--ink-muted); }
 
   /* ---------- Story (About + Experience + CTA) ---------- */
   .story{ max-width:1200px; margin:100px auto; border-radius:16px; }
@@ -307,6 +302,24 @@
   .photo-card.is-exiting{ transition:transform .42s cubic-bezier(.2,.7,.3,1), opacity .42s ease, box-shadow .25s ease; }
   .photo-card.no-anim{ transition:none !important; }
 
+  .photo-drag-hint{
+    position:fixed; top:0; left:0; z-index:50;
+    background:#fff; color:var(--ink); font-size:13px; font-weight:600; letter-spacing:-.1px;
+    padding:7px 16px; border-radius:var(--radius-pill); white-space:nowrap;
+    border:1px solid var(--rule-strong); box-shadow:0 8px 24px rgba(20,21,26,.14);
+    opacity:0; pointer-events:none;
+    transform:translateY(4px);
+    transition:opacity .15s var(--ease-out), transform .15s var(--ease-out);
+    will-change:left, top;
+  }
+  @media (hover:hover) and (pointer:fine){
+    .photo-stack:has(.photo-card.p1:hover) .photo-drag-hint{ opacity:1; transform:translateY(0); }
+  }
+  .photo-stack:has(.photo-card.p1.is-dragging) .photo-drag-hint{ opacity:0 !important; }
+  @media (prefers-reduced-motion: reduce){
+    .photo-drag-hint{ transition:opacity .01ms linear; }
+  }
+
   .story-exp-row{ display:flex; align-items:center; gap:20px; width:100%; padding:14px 0; border-bottom:1px solid var(--rule-strong); }
   .story-exp-row:last-child{ border-bottom:none; }
   .story-exp-icon{ width:48px; height:48px; border-radius:4px; background:#f2f2f2; flex-shrink:0; display:flex; align-items:center; justify-content:center; overflow:hidden; }
@@ -349,8 +362,7 @@
   .work-stack-content{ flex:0 0 35.1667%; display:flex; flex-direction:column; justify-content:space-between; gap:var(--space-5); padding:var(--space-4); min-width:0; }
   .work-stack-text{ display:flex; flex-direction:column; gap:var(--space-4); }
   .work-stack-head{ display:flex; flex-direction:column; gap:10px; }
-  .work-stack-title{ display:flex; align-items:center; gap:12px; font-size:1.25rem; font-weight:700; letter-spacing:-.4px; color:#000; }
-  .work-stack-icon{ width:23px; height:23px; flex-shrink:0; }
+  .work-stack-title{ font-size:1.25rem; font-weight:700; letter-spacing:-.4px; color:#000; }
   .work-stack-head p{ color:#757575; font-size:.875rem; line-height:1.4; letter-spacing:-.4px; }
   .work-stack-link{ align-self:flex-start; font-weight:600; font-size:.875rem; color:var(--blue); border-bottom:1px solid var(--blue); padding-bottom:8px; transition:color .15s var(--ease-out), border-color .15s var(--ease-out); }
   .work-stack-link:not([aria-disabled="true"]):hover{ color:var(--blue-dark); border-color:var(--blue-dark); }
@@ -544,45 +556,7 @@
     <div class="hero-bg" aria-hidden="true">
       <div class="wash"></div>
     </div>
-    <div class="hero-flowers" aria-hidden="true">
-      <svg class="hero-flower f4" width="67" height="114" viewBox="0 0 67 114" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M32.4062 118.321C32.4062 84.2843 33.483 53.5356 35.6366 26.0752" stroke-width="2.75625" stroke-linecap="round" stroke="#8DBB93"/>
-        <path d="M32.5902 94.1994C22.8661 83.2834 12.0992 79.2903 0.289286 82.2202C7.01749 93.5671 17.7845 97.5602 32.5902 94.1994Z" fill="#4E8A57"/>
-        <path d="M33.3777 65.4121C42.9695 57.0112 53.9709 54.1013 66.3818 56.6822C59.9236 65.4911 48.9223 68.4011 33.3777 65.4121Z" fill="#4E8A57"/>
-        <path d="M35.6338 26.0755C39.276 26.3609 42.6527 21.1792 43.1759 14.5018C43.6991 7.82442 41.1706 2.18 37.5284 1.89463C33.8862 1.60927 30.5095 6.79101 29.9863 13.4684C29.4631 20.1457 31.9916 25.7902 35.6338 26.0755Z" fill="#5E6AD6"/>
-        <path d="M35.6331 26.0755C38.0068 28.8527 44.0585 27.5763 49.1501 23.2247C54.2416 18.873 56.4449 13.0939 54.0713 10.3167C51.6977 7.53946 45.6459 8.81581 40.5544 13.1675C35.4628 17.5192 33.2595 23.2983 35.6331 26.0755Z" fill="#5E6AD6"/>
-        <path d="M35.6344 26.0752C35.3491 29.7174 40.5308 33.0941 47.2082 33.6173C53.8855 34.1405 59.53 31.612 59.8153 27.9698C60.1007 24.3276 54.919 20.9509 48.2416 20.4277C41.5642 19.9045 35.9198 22.433 35.6344 26.0752Z" fill="#5E6AD6"/>
-        <path d="M35.6345 26.0755C32.8573 28.4492 34.1336 34.5009 38.4853 39.5925C42.837 44.684 48.6161 46.8873 51.3933 44.5137C54.1705 42.14 52.8941 36.0883 48.5425 30.9967C44.1908 25.9052 38.4117 23.7019 35.6345 26.0755Z" fill="#5E6AD6"/>
-        <path d="M35.6357 26.0749C31.9935 25.7895 28.6168 30.9712 28.0937 37.6486C27.5705 44.326 30.0989 49.9704 33.7411 50.2558C37.3833 50.5411 40.7601 45.3594 41.2832 38.682C41.8064 32.0046 39.2779 26.3602 35.6357 26.0749Z" fill="#5E6AD6"/>
-        <path d="M35.6364 26.0749C33.2627 23.2977 27.211 24.5741 22.1195 28.9257C17.0279 33.2774 14.8246 39.0565 17.1982 41.8337C19.5719 44.6109 25.6236 43.3346 30.7152 38.9829C35.8067 34.6312 38.01 28.8521 35.6364 26.0749Z" fill="#5E6AD6"/>
-        <path d="M35.6351 26.0752C35.9205 22.433 30.7387 19.0563 24.0614 18.5331C17.384 18.0099 11.7396 20.5384 11.4542 24.1806C11.1688 27.8228 16.3506 31.1995 23.0279 31.7227C29.7053 32.2459 35.3497 29.7174 35.6351 26.0752Z" fill="#5E6AD6"/>
-        <path d="M35.635 26.0749C38.4123 23.7012 37.1359 17.6495 32.7842 12.5579C28.4326 7.46638 22.6535 5.26308 19.8762 7.63672C17.099 10.0104 18.3754 16.0621 22.7271 21.1536C27.0787 26.2452 32.8578 28.4485 35.635 26.0749Z" fill="#5E6AD6"/>
-        <path d="M35.2048 31.5713C38.24 31.8091 40.8932 29.5414 41.131 26.5062C41.3688 23.4711 39.1011 20.8178 36.066 20.58C33.0308 20.3422 30.3775 22.6099 30.1397 25.6451C29.9019 28.6802 32.1696 31.3335 35.2048 31.5713Z" fill="white"/>
-      </svg>
-      <svg class="hero-flower f1" width="52" height="134" viewBox="0 0 52 134" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M26.1762 138.868C26.1762 99.4078 25.5367 63.6501 24.2578 31.5947" stroke-width="2.75625" stroke-linecap="round" stroke="#8DBB93"/>
-        <path d="M26.068 110.479C33.6721 98.8701 41.936 94.2533 50.8598 96.6289C45.5255 108.523 37.2616 113.14 26.068 110.479Z" fill="#6FA571"/>
-        <path d="M25.7562 85.7937C17.4238 72.443 8.86718 67.2149 0.0863736 70.1094C6.1655 83.8256 14.7221 89.0537 25.7562 85.7937Z" fill="#4E8A57"/>
-        <path d="M4.38792 3.69759L11.3486 12.2474L16.4181 1.01187L23.4665 11.765L29.6376 0.48554L35.5844 11.2825L41.8432 2.20633C43.6466 19.7885 35.36 33.3589 24.3437 33.7975C13.3274 34.2361 3.98807 21.3675 4.38792 3.69759Z" fill="#5E6AD6"/>
-      </svg>
-      <svg class="hero-flower f2" width="57" height="128" viewBox="0 0 57 128" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M31.7449 133.234C31.7449 96.4589 30.5799 63.2369 28.25 33.5684" stroke-width="2.75625" stroke-linecap="round" stroke="#8DBB93"/>
-        <path d="M31.4807 103.477C36.1816 89.9981 43.5222 83.1688 53.5025 82.9892C51.2509 96.1103 43.9103 102.94 31.4807 103.477Z" fill="#4E8A57"/>
-        <path d="M31.0707 86.7734C23.9328 75.8114 14.1858 70.2136 1.82969 69.9799C5.90432 80.6302 15.6513 86.228 31.0707 86.7734Z" fill="#4E8A57"/>
-        <path d="M27.6571 25.9841C34.3343 25.4597 39.3223 19.6217 38.7979 12.9444C38.2736 6.26713 32.4355 1.27919 25.7582 1.80353C19.081 2.32787 14.093 8.16593 14.6174 14.8432C15.1417 21.5205 20.9798 26.5084 27.6571 25.9841Z" fill="#9AA3EE"/>
-        <path d="M39.3914 36.0105C46.0687 35.4861 51.0566 29.648 50.5323 22.9708C50.008 16.2935 44.1699 11.3056 37.4926 11.8299C30.8153 12.3542 25.8274 18.1923 26.3517 24.8696C26.8761 31.5469 32.7142 36.5348 39.3914 36.0105Z" fill="#9AA3EE"/>
-        <path d="M29.3641 47.7468C36.0414 47.2224 41.0293 41.3844 40.505 34.7071C39.9806 28.0298 34.1426 23.0419 27.4653 23.5662C20.788 24.0906 15.8001 29.9286 16.3244 36.6059C16.8487 43.2832 22.6868 48.2711 29.3641 47.7468Z" fill="#9AA3EE"/>
-        <path d="M17.6297 37.7194C24.307 37.1951 29.2949 31.357 28.7706 24.6798C28.2462 18.0025 22.4082 13.0145 15.7309 13.5389C9.05363 14.0632 4.06569 19.9013 4.59003 26.5786C5.11437 33.2558 10.9524 38.2438 17.6297 37.7194Z" fill="#9AA3EE"/>
-        <path d="M28.5125 36.8649C35.1898 36.3406 40.1777 30.5025 39.6534 23.8253C39.1291 17.148 33.291 12.16 26.6137 12.6844C19.9364 13.2087 14.9485 19.0468 15.4728 25.7241C15.9972 32.4013 21.8352 37.3893 28.5125 36.8649Z" fill="#9AA3EE"/>
-        <path d="M28.1498 32.2715C32.2897 31.9464 35.3822 28.3268 35.0571 24.1869C34.732 20.047 31.1124 16.9544 26.9725 17.2795C22.8326 17.6046 19.7401 21.2242 20.0652 25.3641C20.3903 29.504 24.0099 32.5966 28.1498 32.2715Z" fill="white"/>
-        <path d="M27.8923 29.0069C30.2293 28.8234 31.9751 26.78 31.7916 24.443C31.6081 22.1059 29.5647 20.3602 27.2277 20.5437C24.8906 20.7272 23.1449 22.7705 23.3284 25.1076C23.5119 27.4446 25.5552 29.1904 27.8923 29.0069Z" fill="#5E6AD6"/>
-      </svg>
-      <svg class="hero-flower f3" width="40" height="143" viewBox="0 0 40 143" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M23.0943 147.818C23.0943 107.491 22.4144 70.9539 21.0547 38.207" stroke-width="2.75625" stroke-linecap="round" stroke="#8DBB93"/>
-        <path d="M22.9294 114.697C18.1273 102.801 11.1113 96.8997 1.88116 96.9917C4.40736 108.63 11.4234 114.531 22.9294 114.697Z" fill="#4E8A57"/>
-        <path d="M3.33788 36.7334C0.222947 14.7934 4.26445 5.7986 8.57949 3.41313L14.5432 14.2007L19.5039 0.754101L25.5588 13.7448L30.6106 2.5013C35.108 4.52205 39.879 13.1521 38.5877 35.2745C32.3431 44.3605 10.312 45.2723 3.33788 36.7334Z" fill="#737EDB"/>
-      </svg>
-    </div>
+    <div class="hero-dots" id="heroDots" aria-hidden="true"></div>
     <div class="wrap grid">
       <div class="hero-inner">
         <p class="hero-eyebrow">Hi, I am Tamanna</p>
@@ -602,7 +576,7 @@
           <div class="work-stack-content">
             <div class="work-stack-text">
               <div class="work-stack-head">
-                <h3 class="work-stack-title"><img src="assets/lavender-blossom.svg" alt="" class="work-stack-icon">Brac Agami</h3>
+                <h3 class="work-stack-title">Brac Agami</h3>
                 <p>Mobile banking &amp; micro-loan management system built for BRAC's microfinance members.</p>
               </div>
               <div class="work-tags-v2"><span>Fintech</span><span>Agentic UX</span><span>Microfinance</span><span>Mobile App</span></div>
@@ -618,7 +592,7 @@
           <div class="work-stack-content">
             <div class="work-stack-text">
               <div class="work-stack-head">
-                <h3 class="work-stack-title"><img src="assets/lavender-blossom.svg" alt="" class="work-stack-icon">Brac ERP EDMS</h3>
+                <h3 class="work-stack-title">Brac ERP EDMS</h3>
                 <p>A mobile-first enterprise application for BRAC Microfinance, designed to streamline Master Roll management and Cash Distribution workflows.</p>
               </div>
               <div class="work-tags-v2"><span>Enterprise</span><span>Mobile App</span></div>
@@ -634,7 +608,7 @@
           <div class="work-stack-content">
             <div class="work-stack-text">
               <div class="work-stack-head">
-                <h3 class="work-stack-title"><img src="assets/lavender-blossom.svg" alt="" class="work-stack-icon">SDP Career Hub</h3>
+                <h3 class="work-stack-title">SDP Career Hub</h3>
                 <p>A unified platform for career development, counseling sessions and CV review.</p>
               </div>
               <div class="work-tags-v2"><span>EdTech</span><span>Web Platform</span></div>
@@ -650,7 +624,7 @@
           <div class="work-stack-content">
             <div class="work-stack-text">
               <div class="work-stack-head">
-                <h3 class="work-stack-title"><img src="assets/lavender-blossom.svg" alt="" class="work-stack-icon">Soppiya Dashboard</h3>
+                <h3 class="work-stack-title">Soppiya Dashboard</h3>
                 <p>SaaS e-commerce CMS platform interface for merchants to manage their stores.</p>
               </div>
               <div class="work-tags-v2"><span>SaaS</span><span>Dashboard</span></div>
@@ -666,7 +640,7 @@
           <div class="work-stack-content">
             <div class="work-stack-text">
               <div class="work-stack-head">
-                <h3 class="work-stack-title"><img src="assets/lavender-blossom.svg" alt="" class="work-stack-icon">Design System</h3>
+                <h3 class="work-stack-title">Design System</h3>
                 <p>A cohesive style guide covering typography, color, iconography and components, built to keep every product screen consistent.</p>
               </div>
               <div class="work-tags-v2"><span>Design System</span><span>Style Guide</span></div>
@@ -699,6 +673,7 @@
             <div class="photo-card p3"><img src="assets/story-photo-3.png" alt="A boating trip" loading="lazy" decoding="async" draggable="false"><span>Boating</span></div>
             <div class="photo-card p2"><img src="assets/story-photo-4.png" alt="Cats and dogs" loading="lazy" decoding="async" draggable="false"><span>Cats and Dogs</span></div>
             <div class="photo-card p1"><img src="assets/story-photo-5.png" alt="A Kash flower field at sunset in Bangladesh" loading="lazy" decoding="async" draggable="false"><span>Kashful Sunset 🦣</span></div>
+            <span class="photo-drag-hint" aria-hidden="true">Drag to move</span>
           </div>
         </div>
       </div>
@@ -831,15 +806,14 @@
 (function(){
   "use strict";
 
-  /* ---------- Hero: greeting -> headline -> highlight -> flowers sequence ---------- */
+  /* ---------- Hero: greeting -> headline -> highlight sequence ---------- */
   (function(){
     var eyebrow = document.querySelector('.hero-eyebrow');
     var h1 = document.querySelector('.hero h1');
-    var flowers = document.querySelector('.hero-flowers');
     if(!eyebrow || !h1) return;
 
     var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var HIGHLIGHT_WORDS = { trusted: 1, clarity: 1, experiences: 1 };
+    var FADE_FROM = 6; // word index onward fades to gray once the line lands ("into your web and brand experiences")
     var STAGGER = 0.06; // seconds between words, within the 50-70ms range requested
 
     var originalWords = h1.textContent.trim().split(/\s+/);
@@ -850,8 +824,7 @@
       originalWords.forEach(function(word, i){
         var span = document.createElement('span');
         span.className = 'hw';
-        var bare = word.replace(/[^a-zA-Z]/g, '').toLowerCase();
-        if(HIGHLIGHT_WORDS[bare]){ span.classList.add('hw-highlight'); }
+        if(i >= FADE_FROM){ span.classList.add('hw-tail'); }
         span.textContent = word;
         span.style.transitionDelay = (i * STAGGER).toFixed(2) + 's';
         h1.appendChild(span);
@@ -903,21 +876,29 @@
     buildWords();
     groupIntoLines();
 
+    // DM Sans loads via a render-blocking Google Fonts <link> with display:swap,
+    // so the very first groupIntoLines() call above can measure against a
+    // fallback-font line wrap before the real font swaps in. Re-measure once
+    // webfonts are confirmed loaded so the line grouping matches what's actually
+    // rendered, not a stale fallback-font layout.
+    if(document.fonts && document.fonts.ready){
+      document.fonts.ready.then(groupIntoLines);
+    }
+
     var resizeT = null;
     window.addEventListener('resize', function(){
       clearTimeout(resizeT);
       resizeT = setTimeout(groupIntoLines, 150); // re-measure line breaks only; words keep whatever state they're already in
     }, { passive: true });
 
-    function highlightEls(){
-      return Array.prototype.slice.call(h1.querySelectorAll('.hw-highlight'));
+    function tailEls(){
+      return Array.prototype.slice.call(h1.querySelectorAll('.hw-tail'));
     }
 
     if(reduceMotion){
       eyebrow.classList.add('hw-in');
       wordEls.forEach(function(w){ w.classList.add('hw-in'); });
-      highlightEls().forEach(function(w){ w.classList.add('hw-accent'); });
-      if(flowers){ flowers.classList.add('hw-in'); }
+      tailEls().forEach(function(w){ w.classList.add('hw-faded'); });
       return;
     }
 
@@ -931,17 +912,136 @@
 
     var lastWordAt = 550 + (originalWords.length - 1) * STAGGER * 1000 + 600; // last word's own transition finishes here
 
-    // 4) highlighted words settle into their accent color once the sentence has landed
+    // 4) the tail of the sentence fades to gray once the whole line has landed
     setTimeout(function(){
-      highlightEls().forEach(function(w, i){
-        setTimeout(function(){ w.classList.add('hw-accent'); }, i * 90);
+      tailEls().forEach(function(w, i){
+        setTimeout(function(){ w.classList.add('hw-faded'); }, i * 90);
       });
     }, lastWordAt + 120);
+  })();
 
-    // 5) existing flower illustrations fade into view last
-    if(flowers){
-      setTimeout(function(){ flowers.classList.add('hw-in'); }, lastWordAt + 650);
+  /* ---------- Hero: cursor-reactive dot field ----------
+     A dense grid of tiny muted marks fills the hero. A small ring follows the
+     live cursor position, and marks within a radius of it grow and take on a
+     vivid color, easing back down to small and gray as the cursor moves away --
+     the field lights up where you are and settles again once you leave. */
+  (function(){
+    var hero = document.querySelector('.hero');
+    var field = document.getElementById('heroDots');
+    if(!hero || !field) return;
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    var SPACING = 32;  // px between mark centers
+    var JITTER = 5;    // px of random offset so the grid doesn't read as too mechanical
+    var RADIUS = 150;  // px -- marks within this distance of the cursor react
+    var RISE = 0.3;    // easing toward the target when a mark is lighting up
+    var FALL = 0.06;   // easing toward rest once the cursor moves away (slower, so it lingers)
+    var FLOWERS = [
+      'assets/golden-sunflower.svg',
+      'assets/lavender-blossom.svg',
+      'assets/lavender-daisy.svg',
+      'assets/lilac-ring-blossom.svg',
+      'assets/lilac-tulip.svg',
+      'assets/peach-blossom.svg',
+      'assets/pink-cosmos.svg',
+      'assets/sage-ring-blossom.svg'
+    ];
+    var ACTIVE_THRESHOLD = 0.08; // level above which a mark shows its flower instead of the plain dot
+
+    var marks = [];
+    var cursor = { x: 0, y: 0, active: false };
+    var cursorEl = document.createElement('div');
+    cursorEl.className = 'hero-cursor-mark';
+    field.appendChild(cursorEl);
+
+    function build(){
+      marks.forEach(function(m){ m.el.remove(); });
+      marks = [];
+      var rect = hero.getBoundingClientRect();
+      var cols = Math.ceil(rect.width / SPACING) + 1;
+      var rows = Math.ceil(rect.height / SPACING) + 1;
+      var frag = document.createDocumentFragment();
+      for(var r = 0; r < rows; r++){
+        for(var c = 0; c < cols; c++){
+          var x = c * SPACING + (Math.random() * JITTER * 2 - JITTER);
+          var y = r * SPACING + (Math.random() * JITTER * 2 - JITTER);
+          var el = document.createElement('span');
+          el.className = 'hero-dot';
+          el.style.setProperty('--rot', (Math.random() * 40 - 20).toFixed(1) + 'deg');
+          el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+          el.innerHTML = '<span class="dot-glyph"></span><img class="dot-flower" alt="" loading="lazy">';
+          frag.appendChild(el);
+          marks.push({
+            el: el,
+            flowerEl: el.lastElementChild,
+            x: x, y: y, level: 0, active: false
+          });
+        }
+      }
+      field.appendChild(frag);
     }
+
+    function tick(){
+      for(var i = 0; i < marks.length; i++){
+        var m = marks[i];
+        var target = 0;
+        var nearCursor = false;
+        if(cursor.active){
+          var dx = m.x - cursor.x, dy = m.y - cursor.y;
+          if(Math.abs(dx) < RADIUS && Math.abs(dy) < RADIUS){
+            var dist = Math.sqrt(dx * dx + dy * dy);
+            if(dist < RADIUS){
+              nearCursor = true;
+              // organic falloff: softened by distance, thinned out with per-mark noise
+              // so the lit area reads as a cloud, not a hard-edged circle
+              target = Math.max(0, 1 - dist / RADIUS);
+              target = target * target;
+              if(Math.random() > target + 0.15){ target *= 0.3; }
+            }
+          }
+        }
+
+        // skip settled, untouched marks entirely -- the vast majority of the
+        // field on any given frame -- so this stays cheap at high dot counts
+        if(!nearCursor && m.level === 0 && m.initialized){ continue; }
+
+        m.level += (target - m.level) * (target > m.level ? RISE : FALL);
+        if(m.level < 0.002){ m.level = 0; }
+
+        var shouldBeActive = m.level > ACTIVE_THRESHOLD;
+        if(shouldBeActive && !m.active){
+          m.flowerEl.src = FLOWERS[(Math.random() * FLOWERS.length) | 0];
+        }
+        if(shouldBeActive !== m.active){
+          m.active = shouldBeActive;
+          m.el.classList.toggle('is-active', m.active);
+        }
+        m.initialized = true;
+      }
+
+      cursorEl.style.transform = 'translate(' + cursor.x.toFixed(1) + 'px,' + cursor.y.toFixed(1) + 'px)';
+      cursorEl.classList.toggle('is-active', cursor.active);
+
+      requestAnimationFrame(tick);
+    }
+
+    hero.addEventListener('pointermove', function(e){
+      if(e.pointerType !== 'mouse') return;
+      var rect = hero.getBoundingClientRect();
+      cursor.x = e.clientX - rect.left;
+      cursor.y = e.clientY - rect.top;
+      cursor.active = true;
+    });
+    hero.addEventListener('pointerleave', function(){ cursor.active = false; });
+
+    build();
+    requestAnimationFrame(tick);
+
+    var resizeT2 = null;
+    window.addEventListener('resize', function(){
+      clearTimeout(resizeT2);
+      resizeT2 = setTimeout(build, 250); // regenerates the grid to fit
+    }, { passive: true });
   })();
 
   var menuBtn = document.getElementById('menuBtn');
@@ -968,13 +1068,12 @@
     header.classList.toggle('is-scrolled', window.scrollY > 8);
   }
 
-  /* ---------- Hero: scroll parallax on the background wash + flowers ----------
-     Drifts the two layers at different fractions of scroll speed while the hero
-     is still in view, then stops doing any work once it's scrolled past --
-     transform-only, no JS under reduced-motion. */
+  /* ---------- Hero: scroll parallax on the background wash ----------
+     Drifts the wash at a fraction of scroll speed while the hero is still in
+     view, then stops doing any work once it's scrolled past -- transform-only,
+     no JS under reduced-motion. */
   var heroSection = document.querySelector('.hero');
   var heroWash = document.querySelector('.hero-bg .wash');
-  var heroFlowers = document.querySelector('.hero-flowers');
   var reduceMotionParallax = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function updateHeroParallax(){
     if(!heroSection || reduceMotionParallax) return;
@@ -982,7 +1081,6 @@
     var y = window.scrollY;
     if(y > heroH){ return; } // out of view -- leave transforms as last set, no further work
     if(heroWash){ heroWash.style.transform = 'translateY(' + (y * 0.12).toFixed(1) + 'px)'; }
-    if(heroFlowers){ heroFlowers.style.transform = 'translateY(' + (y * 0.22).toFixed(1) + 'px)'; }
   }
 
   function onScrollFrame(){
@@ -1171,6 +1269,20 @@
     window.addEventListener('pointermove', onPointerMove, { passive: false });
     window.addEventListener('pointerup', onPointerUp, { passive: true });
     window.addEventListener('pointercancel', onPointerCancel, { passive: true });
+  })();
+
+  /* ---------- Photo stack: cursor-following drag hint ---------- */
+  (function(){
+    var stack = document.getElementById('photoStack');
+    var hint = stack && stack.querySelector('.photo-drag-hint');
+    if(!stack || !hint) return;
+    var OFFSET_X = 16, OFFSET_Y = -44; // sits just above-right of the cursor
+
+    stack.addEventListener('pointermove', function(e){
+      if(e.pointerType !== 'mouse') return;
+      hint.style.left = (e.clientX + OFFSET_X) + 'px';
+      hint.style.top = (e.clientY + OFFSET_Y) + 'px';
+    });
   })();
 
   /* ---------- Garden bee: steering-based flight (curved paths, always nose-first) ---------- */
