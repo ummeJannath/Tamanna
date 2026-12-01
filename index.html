@@ -22,10 +22,6 @@
     --blue:#2A4CDB;
     --blue-dark:#1E39B0;
     --blue-tint:#EAEEFC;
-    --yellow:#F6B93B;
-    --yellow-tint:#FDF2DE;
-    --red:#E5484D;
-    --red-tint:#FBE7E7;
 
     --space-1:4px;  --space-2:8px;  --space-3:12px; --space-4:16px;
     --space-5:24px; --space-6:32px; --space-7:48px; --space-8:64px;
@@ -179,21 +175,20 @@
   }
 
   .hero h1{
-    font-family:var(--font); font-weight:500;
+    font-family:var(--font); font-weight:600;
     font-size:64px; line-height:76px; letter-spacing:-0.28px; margin:0;
   }
   @media (max-width:900px){ .hero h1{ font-size:44px; line-height:1.25; } }
   @media (max-width:600px){ .hero h1{ font-size:32px; line-height:1.25; } .hero-eyebrow{ font-size:22px; } }
 
-  /* ---------- Hero: soft gradient background ---------- */
-  .hero-bg{ position:absolute; inset:0; z-index:0; overflow:hidden; pointer-events:none; }
-  .hero-bg .wash{
-    position:absolute; inset:0;
-    background:
-      radial-gradient(1000px 600px at 50% -16%, var(--blue-tint), transparent 62%),
-      radial-gradient(760px 520px at 10% 92%, var(--yellow-tint), transparent 58%),
-      radial-gradient(760px 520px at 92% 88%, var(--red-tint), transparent 58%);
+  /* ---------- Hero: top radial glow ----------
+     A soft wash of the lightest primary-blue tint sitting behind the floating
+     header, so that area reads as its own zone rather than flat white. */
+  .hero-glow{
+    position:absolute; top:0; left:0; right:0; height:640px; z-index:0; pointer-events:none;
+    background:radial-gradient(900px 480px at 50% 0%, var(--blue-tint), transparent 65%);
   }
+
   /* ---------- Hero: cursor-reactive dot field ----------
      A dense field of tiny muted dots covers the hero. Dots near the live
      cursor position grow into one of the real flower icons and fade back
@@ -241,7 +236,7 @@
   .hero h1 .hw.hw-in{ opacity:1; transform:translateY(0); }
   /* Tail words fade to a muted gray as a distinct, later step once the whole
      line has landed -- a two-tone read rather than a highlight color. */
-  .hero h1 .hw-tail.hw-faded{ color:var(--ink-muted); }
+  .hero h1 .hw-tail.hw-faded{ color:#8C8C8C; }
 
   /* ---------- Story (About + Experience + CTA) ---------- */
   .story{ max-width:1200px; margin:100px auto; border-radius:16px; }
@@ -553,9 +548,7 @@
 
   <!-- Hero -->
   <section id="top" class="hero">
-    <div class="hero-bg" aria-hidden="true">
-      <div class="wash"></div>
-    </div>
+    <div class="hero-glow" aria-hidden="true"></div>
     <div class="hero-dots" id="heroDots" aria-hidden="true"></div>
     <div class="wrap grid">
       <div class="hero-inner">
@@ -1068,24 +1061,8 @@
     header.classList.toggle('is-scrolled', window.scrollY > 8);
   }
 
-  /* ---------- Hero: scroll parallax on the background wash ----------
-     Drifts the wash at a fraction of scroll speed while the hero is still in
-     view, then stops doing any work once it's scrolled past -- transform-only,
-     no JS under reduced-motion. */
-  var heroSection = document.querySelector('.hero');
-  var heroWash = document.querySelector('.hero-bg .wash');
-  var reduceMotionParallax = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function updateHeroParallax(){
-    if(!heroSection || reduceMotionParallax) return;
-    var heroH = heroSection.offsetHeight;
-    var y = window.scrollY;
-    if(y > heroH){ return; } // out of view -- leave transforms as last set, no further work
-    if(heroWash){ heroWash.style.transform = 'translateY(' + (y * 0.12).toFixed(1) + 'px)'; }
-  }
-
   function onScrollFrame(){
     updateHeaderGlass();
-    updateHeroParallax();
     ticking = false;
   }
   window.addEventListener('scroll', function(){
