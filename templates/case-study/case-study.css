@@ -1,0 +1,36 @@
+.case-study {
+  --chapter-gap: clamp(3rem, 8vw, 7rem);
+  padding-block: calc(var(--header-h) + 4rem) var(--chapter-gap);
+}
+.case-study h1 { max-width: 16ch; font-size: clamp(2.75rem, 6vw, 5.25rem); font-weight: 500; letter-spacing: -.06em; }
+.case-study h2 { font-size: clamp(1.8rem, 4vw, 3.1rem); font-weight: 500; letter-spacing: -.045em; }
+.case-study h3 { font-size: 1.2rem; font-weight: 700; }
+.case-study p, .case-study dd, .case-study li { color: var(--ink-muted); }
+.case-study a { color: var(--blue); }
+.case-study a:hover { text-decoration: underline; text-underline-offset: .25em; }
+.case-grid { display: grid; grid-template-columns: minmax(10rem, 1fr) minmax(0, 4fr); gap: clamp(1.5rem, 5vw, 4rem); align-items: start; }
+.case-nav { position: sticky; top: calc(var(--header-h) + 2rem); }
+.case-nav ul { margin-top: 1rem; padding-left: 1rem; border-left: 1px solid var(--rule-strong); }
+.case-nav a { display: inline-block; padding-block: .35rem; }
+.case-label { display: block; color: var(--blue); font-size: .875rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: .85rem; }
+.case-lede { margin-block: 1.25rem 1.75rem; font-size: clamp(1.125rem, 2vw, 1.35rem); max-width: 54ch; }
+.case-figure { margin: 1.5rem 0 0; }
+.case-figure img { width: 100%; height: auto; border-radius: var(--radius-md); }
+.case-figure figcaption { margin-top: .75rem; color: var(--ink-muted); font-size: .9rem; }
+.case-facts, .case-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 1rem; }
+.case-facts { margin: 1.75rem 0 0; padding-block: 1rem; border-block: 1px solid var(--rule); }
+.case-facts dt { font-weight: 700; }
+.case-facts dd { margin: .25rem 0 0; }
+.case-chapter { margin-top: var(--chapter-gap); padding-top: 1.5rem; border-top: 1px solid var(--rule-strong); }
+.case-chapter h2 + p, .case-card h3 + p { margin-top: .85rem; }
+.case-chapter > p { max-width: 66ch; }
+.case-cards { margin-top: 1.5rem; }
+.case-card { padding: clamp(1rem, 3vw, 1.5rem); background: var(--blue-tint); border-radius: var(--radius-sm); }
+.case-checklist { margin-top: 1rem; padding-left: 1.25rem; list-style: disc; }
+.case-checklist li + li { margin-top: .5rem; }
+.case-next { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin-top: var(--chapter-gap); padding-top: 1.5rem; border-top: 1px solid var(--rule-strong); }
+@media (max-width: 760px) {
+  .case-grid { grid-template-columns: minmax(0, 1fr); }
+  .case-nav { position: static; }
+  .case-nav ul { display: flex; flex-wrap: wrap; gap: .25rem 1rem; border-left: 0; padding-left: 0; margin-top: .35rem; }
+}

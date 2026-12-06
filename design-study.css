@@ -1,0 +1,54 @@
+.ds-board { margin:1.5rem 0 0; padding:clamp(1rem,4vw,2.5rem); border:1px solid var(--rule-strong); border-radius:var(--radius-md); }
+.ds-board figcaption { margin-top:1.5rem; color:var(--ink-muted); font-size:.9rem; }
+.ds-palette, .ds-states { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap:1rem; }
+.ds-palette i { display:block; height:3.5rem; border-radius:8px; margin-bottom:.5rem; background:var(--ink); }
+.ds-palette div:nth-child(2) i, .ds-actions span:first-child { background:var(--blue); }
+.ds-palette div:nth-child(3) i { background:var(--surface); }
+.ds-board small { display:block; color:var(--ink-muted); }
+.ds-type, .ds-states > div { display:grid; align-content:start; gap:.4rem; }
+.ds-type { margin-top:1.5rem; border-top:1px solid var(--rule); padding-top:1rem; }
+.ds-type strong { font-size:clamp(1.5rem,4vw,2.25rem); }
+.ds-field { display:block; min-height:44px; border:1px solid var(--rule-strong); border-radius:8px; padding:8px 12px; }
+.ds-focus { border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-tint); }
+.ds-invalid { border-color:#ad2542; }
+.ds-error { color:#ad2542; font-size:.875rem; }
+.ds-actions { display:flex; flex-wrap:wrap; gap:.75rem; margin-top:1.5rem; }
+.ds-actions span { padding:.6rem 1rem; border:1px solid var(--rule); border-radius:var(--radius-pill); }
+.ds-actions span:first-child { color:white; }
+
+.ds-swatches, .ds-library { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-4); }
+.ds-swatches { grid-template-columns:repeat(auto-fit,minmax(min(100%,6.5rem),1fr)); margin:1rem 0 2rem; }
+.ds-swatches li::before { content:""; display:block; background:var(--swatch); height:3rem; border-radius:8px; margin-bottom:.5rem; }
+.ds-demo legend, .ds-demo > label { font-weight:600; }
+.ds-swatches li { font-size:.875rem; }
+.ds-scale { margin:1rem 0 2rem; }
+.ds-scale > div { padding:.75rem 0; border-bottom:1px solid var(--rule); }
+.ds-scale strong { font-size:2rem; font-weight:600; line-height:1.2; }
+.ds-scale b { font-size:.875rem; font-weight:600; }
+.ds-spacing { display:flex; flex-wrap:wrap; gap:1rem; margin:1.25rem 0; align-items:end; }
+.ds-spacing span { font-size:.875rem; }
+.ds-spacing span::before { content:""; display:block; width:var(--step); height:var(--step); background:var(--blue); margin-bottom:8px; }
+.ds-library { margin-top:1rem; }
+.ds-demo { border:1px solid var(--rule-strong); border-radius:var(--radius-md); padding:clamp(16px,3vw,24px); min-width:0; }
+.ds-demo > p { margin:.6rem 0 1.25rem; }
+.ds-demo fieldset { margin:.75rem 0; padding:0; border:0; }
+.ds-demo fieldset label { display:inline-flex; align-items:center; gap:.5rem; margin-right:1rem; min-height:44px; cursor:pointer; }
+.ds-demo input { accent-color:var(--blue); }
+.ds-demo select { display:block; margin-top:8px; width:100%; padding:10px; border:1px solid var(--rule-strong); border-radius:8px; background:white; color:var(--ink); font:inherit; }
+.ds-demo details { padding:12px; background:var(--surface); border-radius:8px; }
+.ds-demo summary { cursor:pointer; font-weight:600; }
+.ds-demo details p { margin-top:8px; }
+.ds-notice { display:grid; padding:16px; border-left:3px solid var(--blue); background:var(--blue-tint); }
+.ds-wide { grid-column:1/-1; }
+.ds-demo table { width:100%; border-collapse:collapse; text-align:left; }
+.ds-demo caption { text-align:left; font-weight:600; padding-bottom:8px; }
+.ds-demo td, .ds-demo th { border-bottom:1px solid var(--rule); padding:8px 4px; }
+.ds-tag { display:inline-block; border-radius:var(--radius-pill); padding:3px 9px; background:var(--blue-tint); color:var(--blue-dark); font-size:.875rem; }
+.ds-pending { color:var(--ink-muted); background:var(--surface); }
+@media(max-width:640px) { .ds-library { grid-template-columns:minmax(0,1fr); } }
+
+.ds-icons { margin-block:2rem; }
+.ds-icons p { margin-top:.75rem; }
+.ds-icons ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr)); gap:var(--space-3); margin-block:1rem; }
+.ds-icons li { display:grid; align-content:start; padding:var(--space-4); border:1px solid var(--rule); border-radius:var(--radius-sm); }
+.ds-icons svg { margin-bottom:.75rem; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
