@@ -575,15 +575,15 @@
           <div class="work-stack-content">
             <div class="work-stack-text">
               <div class="work-stack-head">
-                <h3 class="work-stack-title">Brac ERP EDMS</h3>
+                <h3 class="work-stack-title">Brac Smart MF</h3>
                 <p>A mobile-first enterprise application for BRAC Microfinance, designed to streamline Master Roll management and Cash Distribution workflows.</p>
               </div>
               <div class="work-tags-v2"><span>Enterprise</span><span>Mobile App</span></div>
             </div>
-            <a class="work-stack-link" href="erp-edms.html" aria-label="View BRAC ERP EDMS case study">View Case Study</a>
+            <a class="work-stack-link" href="erp-edms.html" aria-label="View BRAC Smart MF case study">View Case Study</a>
           </div>
           <div class="work-stack-media">
-            <img src="assets/work-edms.svg" alt="EDMS enterprise app screens showing module list, master roll list, and batch details form" loading="lazy" decoding="async">
+            <img src="assets/work-edms.svg" alt="Brac Smart MF enterprise app screens showing module list, master roll list, and batch details form" loading="lazy" decoding="async">
           </div>
         </article>
 
@@ -793,6 +793,19 @@
   (function(){
     var intro = document.getElementById('siteIntro');
     if(!intro) return;
+
+    // Only on an actual reload of this page -- arriving via a link (the
+    // logo, "All projects", browser back/forward) skips straight to the
+    // settled hero instead of replaying the whole splash.
+    var navEntry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    var isReload = navEntry ? navEntry.type === 'reload'
+      : !!(window.performance && performance.navigation && performance.navigation.type === performance.navigation.TYPE_RELOAD);
+    if(!isReload){
+      intro.style.display = 'none';
+      var heroZoomSkip = document.getElementById('heroZoom');
+      if(heroZoomSkip){ heroZoomSkip.style.transform = 'none'; }
+      return;
+    }
 
     var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var wordLine2 = intro.querySelector('.intro-wordmark-line2');
