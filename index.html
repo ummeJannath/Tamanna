@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-intro="off">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -304,6 +304,12 @@
      wordmark, then Present wipes the chrome away into the real hero. */
   body.intro-locking{ overflow:hidden; }
 
+  /* With the opening sequence paused, render its final state from first paint. */
+  html[data-intro="off"] .intro{ display:none; }
+  html[data-intro="off"] .hero-zoom{ transform:none; }
+  html[data-intro="off"] .hero-eyebrow{ opacity:1; clip-path:none; }
+  .hero-headline-tail{ color:#8C8C8C; }
+
   .intro{
     position:fixed; inset:0; z-index:2000; background:#fff;
     display:flex; flex-direction:column; gap:var(--space-6);
@@ -542,7 +548,7 @@
       <div class="wrap grid">
         <div class="hero-inner">
           <p class="hero-eyebrow">Hi, I am Tamanna</p>
-          <h1>a designer who brings trusted clarity into your web and brand experiences</h1>
+          <h1>a designer who brings trusted clarity <span class="hero-headline-tail">into your web and brand experiences</span></h1>
         </div>
       </div>
     </div>
@@ -790,9 +796,10 @@
   "use strict";
 
   /* ---------- Intro: cursor-drawn splash ---------- */
+  var introPaused = document.documentElement.dataset.intro === 'off';
   (function(){
     var intro = document.getElementById('siteIntro');
-    if(!intro) return;
+    if(introPaused || !intro) return;
 
     // Only on an actual reload of this page -- arriving via a link (the
     // logo, "All projects", browser back/forward) skips straight to the
@@ -951,6 +958,7 @@
 
   /* ---------- Hero: greeting -> headline -> highlight sequence ---------- */
   (function(){
+    if(introPaused) return;
     var eyebrow = document.querySelector('.hero-eyebrow');
     var h1 = document.querySelector('.hero h1');
     if(!eyebrow || !h1) return;
