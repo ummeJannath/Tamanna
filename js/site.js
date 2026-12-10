@@ -40,10 +40,11 @@
     var bee = document.getElementById('gardenBee');
     var flowersWrap = bed ? bed.querySelector('.garden-flowers') : null;
     if(!bed || !bee || !flowersWrap) return;
-    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     var MAX_SPEED = 92;     // px/sec cruising speed
     var HOVER_SPEED = 32;   // px/sec while circling near a flower
+    var CURSOR_SPEED = 155; // px/sec while catching up with the mouse
     var MAX_FORCE = 300;    // px/sec^2 -- how sharply it can steer; lower = wider, lazier curves
     var ARRIVE_RADIUS = 42;
     var ROT_SMOOTH = 6;     // per-second turn rate toward the real heading
@@ -52,10 +53,15 @@
     var pos = null, vel = { x: 0, y: 0 }, rot = 180; // 180 = sprite's own rest heading (faces left)
     var target = { x: 0, y: 0 };
     var targetIsFlower = false;
-    var mode = 'seek'; // 'seek' | 'hover'
+    var mode = 'seek'; // seek a waypoint, hover at a flower, circle the mouse, or return to a flower
     var hoverCenter = null;
     var hoverUntil = 0;
     var lastT = null;
+    var pointer = null;
+    var orbitAngle = 0;
+    var garden = bed.closest('.garden');
+    var inView = false;
+    var frameId = null;
 
     function bedSize(){
       var r = bed.getBoundingClientRect();
@@ -91,6 +97,55 @@
       }
     }
 
+    function returnToFlowers(){
+      if(mode !== 'cursor') return;
+      mode = 'seek';
+      var nearest = flowerTargets().sort(function(a, b){
+        return Math.hypot(a.x - pos.x, a.y - pos.y) - Math.hypot(b.x - pos.x, b.y - pos.y);
+      })[0];
+      if(nearest){
+        target = nearest;
+        targetIsFlower = true;
+        mode = 'return';
+      } else {
+        pickTarget();
+      }
+    }
+
+    function clearPointer(){
+      pointer = null;
+      returnToFlowers();
+    }
+
+    garden.addEventListener('pointermove', function(event){
+      if(event.pointerType === 'mouse' && !reducedMotion.matches){
+        pointer = { x: event.clientX, y: event.clientY };
+      }
+    }, { passive:true });
+    garden.addEventListener('pointerleave', clearPointer);
+    garden.addEventListener('pointercancel', clearPointer);
+    window.addEventListener('blur', clearPointer);
+
+    function updateCursorTarget(rect, dt){
+      if(!pointer) return;
+      // Convert the pointer to the same coordinates as the sprite's top-left.
+      var x = pointer.x - rect.left - bee.offsetWidth / 2;
+      var y = pointer.y - rect.top - bee.offsetHeight / 2;
+      var distance = Math.hypot(x - pos.x, y - pos.y);
+      if(mode !== 'cursor' && distance < 100){
+        mode = 'cursor';
+        orbitAngle = Math.atan2(pos.y - y, pos.x - x);
+      }
+      if(mode !== 'cursor') return;
+      if(distance > 185){
+        returnToFlowers();
+        return;
+      }
+      orbitAngle += dt * 2.5;
+      target.x = clamp(x + Math.cos(orbitAngle) * 36, 10, rect.width - bee.offsetWidth - 5);
+      target.y = clamp(y - 9 + Math.sin(orbitAngle) * 20, 10, rect.height * .82);
+    }
+
     function angleDiffDeg(from, to){
       var d = (to - from) % 360;
       if(d > 180) d -= 360;
@@ -99,9 +154,10 @@
     }
 
     function frame(t){
-      requestAnimationFrame(frame);
+      frameId = requestAnimationFrame(frame);
       if(bee.offsetParent === null){ lastT = null; return; } // hidden (mobile breakpoint) -- do no work
-      var size = bedSize();
+      var rect = bed.getBoundingClientRect();
+      var size = { w:rect.width, h:rect.height };
       if(pos === null){
         pos = { x: size.w * 0.82, y: 6 };
         pickTarget();
@@ -110,15 +166,16 @@
       var dt = Math.min((t - lastT) / 1000, 0.05);
       lastT = t;
 
+      updateCursorTarget(rect, dt);
       if(mode === 'hover' && t > hoverUntil){ mode = 'seek'; pickTarget(); }
 
       var dx = target.x - pos.x, dy = target.y - pos.y;
       var dist = Math.hypot(dx, dy) || 0.0001;
 
-      if(mode === 'seek' && dist < ARRIVE_RADIUS){
-        if(targetIsFlower && Math.random() < HOVER_CHANCE){
+      if((mode === 'seek' || mode === 'return') && dist < ARRIVE_RADIUS){
+        if(mode === 'return' || (targetIsFlower && Math.random() < HOVER_CHANCE)){
           mode = 'hover';
-          hoverCenter = { x: pos.x, y: pos.y };
+          hoverCenter = { x: target.x, y: target.y };
           hoverUntil = t + 900 + Math.random() * 1500;
         } else {
           pickTarget();
@@ -134,6 +191,9 @@
         var hx = ox - pos.x, hy = oy - pos.y;
         var hd = Math.hypot(hx, hy) || 0.0001;
         desired = { x: hx / hd * HOVER_SPEED, y: hy / hd * HOVER_SPEED };
+      } else if(mode === 'cursor'){
+        var approach = Math.min(CURSOR_SPEED / dist, 6);
+        desired = { x: dx * approach, y: dy * approach };
       } else {
         var cruiseSpeed = dist < ARRIVE_RADIUS * 2 ? MAX_SPEED * 0.6 : MAX_SPEED;
         desired = { x: dx / dist * cruiseSpeed, y: dy / dist * cruiseSpeed };
@@ -143,11 +203,12 @@
       // produces curved, physically-plausible paths instead of straight-line snapping
       var steerX = desired.x - vel.x, steerY = desired.y - vel.y;
       var steerLen = Math.hypot(steerX, steerY) || 0.0001;
-      var maxStep = MAX_FORCE * dt;
+      var maxStep = (mode === 'cursor' ? 480 : MAX_FORCE) * dt;
       if(steerLen > maxStep){ steerX = steerX / steerLen * maxStep; steerY = steerY / steerLen * maxStep; }
       vel.x += steerX; vel.y += steerY;
       var speed = Math.hypot(vel.x, vel.y);
       var capSpeed = mode === 'hover' ? HOVER_SPEED : MAX_SPEED;
+      if(mode === 'cursor') capSpeed = CURSOR_SPEED;
       if(speed > capSpeed){ vel.x = vel.x / speed * capSpeed; vel.y = vel.y / speed * capSpeed; speed = capSpeed; }
 
       pos.x += vel.x * dt;
@@ -170,16 +231,27 @@
       bee.style.transform = 'translate(' + pos.x.toFixed(1) + 'px,' + pos.y.toFixed(1) + 'px) rotate(' + rot.toFixed(1) + 'deg)';
     }
 
+    function syncFlight(){
+      if(inView && !document.hidden && !reducedMotion.matches){
+        if(frameId === null) frameId = requestAnimationFrame(frame);
+      } else {
+        cancelAnimationFrame(frameId);
+        frameId = null;
+        lastT = null;
+        clearPointer();
+      }
+    }
+    document.addEventListener('visibilitychange', syncFlight);
+    reducedMotion.addEventListener('change', syncFlight);
     if('IntersectionObserver' in window){
-      var seen = false;
       var io = new IntersectionObserver(function(entries){
-        entries.forEach(function(entry){
-          if(entry.isIntersecting && !seen){ seen = true; requestAnimationFrame(frame); }
-        });
+        inView = entries[entries.length - 1].isIntersecting;
+        syncFlight();
       }, { threshold: 0.01 });
       io.observe(bed);
     } else {
-      requestAnimationFrame(frame);
+      inView = true;
+      syncFlight();
     }
   })();
 

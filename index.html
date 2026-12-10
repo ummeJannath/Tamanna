@@ -86,7 +86,7 @@
      field that blooms where you are and settles once you leave. */
   .hero-dots{ position:absolute; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
   .hero-dot{
-    position:absolute; top:0; left:0; width:16px; height:16px; margin:-8px 0 0 -8px;
+    position:absolute; top:0; left:0; width:20px; height:20px; margin:-10px 0 0 -10px;
   }
   .hero-dot .dot-glyph{
     position:absolute; inset:0; margin:auto; width:3.5px; height:3.5px;
@@ -187,6 +187,27 @@
   .photo-card.is-exiting{ transition:transform .42s cubic-bezier(.2,.7,.3,1), opacity .42s ease, box-shadow .25s ease; }
   .photo-card.no-anim{ transition:none !important; }
 
+  @media (prefers-reduced-motion: no-preference){
+    /* Drag and swipe own transform. The resting motion uses independent axes. */
+    .photo-card{
+      --photo-shift:2px; --photo-turn:.85deg;
+      animation:photo-sway 3.4s ease-in-out infinite alternate;
+      animation-play-state:paused;
+    }
+    .photo-card:nth-child(even){
+      --photo-shift:-3px; --photo-turn:-1deg;
+      animation-duration:4s; animation-delay:-1.2s;
+    }
+    .photo-card:nth-child(3n){ animation-delay:-2.4s; }
+    .photo-stack.in-view:not(:has(.is-dragging, .is-exiting)) .photo-card{
+      animation-play-state:running;
+    }
+    @keyframes photo-sway{
+      from{ translate:0 0; rotate:0deg; }
+      to{ translate:var(--photo-shift) -5px; rotate:var(--photo-turn); }
+    }
+  }
+
   .photo-drag-hint{
     position:fixed; top:0; left:0; z-index:50;
     background:#fff; color:var(--ink); font-size:13px; font-weight:600; letter-spacing:-.1px;
@@ -230,11 +251,21 @@
   .story-cta-collage.reveal img:nth-child(3){ transition-delay:.14s; }
 
   /* ---------- Work ---------- */
-  /* Flat, static background -- #171822 sampled directly from the approved reference; no gradient, no movement. */
   /* position+z-index: needed so Work can scroll up and visually cover the
      pinned hero (see the hero-to-work reveal script) instead of just
      stacking in normal document order behind it. */
-  .work{ position:relative; z-index:2; background:#171822; padding:var(--space-9) 0; }
+  .work{
+    --grid-line:rgba(198,205,233,.10);
+    --grid-guide:rgba(198,205,233,.09);
+    position:relative; z-index:2; padding:var(--space-9) 0;
+    background-color:#171822;
+    background-image:
+      linear-gradient(90deg, var(--grid-guide) 1px, transparent 1px),
+      linear-gradient(var(--grid-guide) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(var(--grid-line) 1px, transparent 1px);
+    background-size:120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  }
   .work-inner{ max-width:1440px; margin:0 auto; padding:0 clamp(20px,8.3333vw,120px); }
   .work-title{
     font-family:var(--font-display); font-weight:500; color:#fff;
@@ -244,9 +275,64 @@
 
   .work-stack{ display:flex; flex-direction:column; gap:40px; }
   .work-stack-card{
-    display:flex; gap:0; width:100%; aspect-ratio:1200/512; background:#fff; border:1px solid var(--rule-strong);
-    border-radius:var(--radius-lg); padding:30px 28px; overflow:hidden;
+    --card-tilt:-1.1deg;
+    --stamp-pitch:clamp(13px,1.6vw,18px);
+    --stamp-radius:clamp(3.5px,.45vw,5px);
+    position:relative; isolation:isolate;
+    display:flex; gap:0; width:100%; aspect-ratio:1200/512; padding:31px 29px;
   }
+  /* Perforate the paper layer so the note can extend beyond its edge.
+     Small, tight teeth read as a genuine postage-stamp edge; the old
+     clamp(7px,12px)/clamp(22px,38px) pair cut scallops so big they looked
+     like a scalloped-card die-cut rather than perforation. */
+  .work-stack-card::before{
+    content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; background:#fff;
+    box-shadow:0 14px 28px -16px rgba(20,21,26,.35), 0 3px 8px -3px rgba(20,21,26,.2);
+    --cutout:transparent calc(var(--stamp-radius) - .5px), #000 calc(var(--stamp-radius) + .5px);
+    mask:
+      radial-gradient(circle at 50% 0, var(--cutout)) top / var(--stamp-pitch) 100% round no-repeat,
+      radial-gradient(circle at 50% 100%, var(--cutout)) bottom / var(--stamp-pitch) 100% round no-repeat,
+      radial-gradient(circle at 0 50%, var(--cutout)) left / 100% var(--stamp-pitch) no-repeat round,
+      radial-gradient(circle at 100% 50%, var(--cutout)) right / 100% var(--stamp-pitch) no-repeat round;
+    mask-composite:intersect;
+  }
+  .work-stack-card:nth-child(even){ --card-tilt:1deg; }
+  .work-card-note{
+    --note-tilt:4deg; --note-delay:0s; --note-dur:6s;
+    position:absolute; bottom:calc(100% - 26px); right:6px; z-index:1;
+    width:152px; min-height:80px; margin:0; padding:14px 16px 10px;
+    display:grid; place-content:center;
+    color:#49402b; text-align:center; text-wrap:balance;
+    font:600 1.4rem/1.2 "Caveat","Bradley Hand",cursive;
+    border-radius:1px 1px 7px 2px;
+    background:linear-gradient(139deg,transparent 45%,#d4bf70 52%,#fff2bb 84%) right bottom / 11px 11px no-repeat,
+      linear-gradient(175deg,#efe09f,#fff0b7 32%,#f7e7a8 88%,#efdc96);
+    box-shadow:0 1px 2px rgba(47,40,19,.17),2px 4px 5px -3px rgba(47,40,19,.32);
+    animation:note-float var(--note-dur) ease-in-out var(--note-delay) infinite;
+  }
+  @keyframes note-float{
+    0%,100%{ transform:translateY(0) rotate(var(--note-tilt)); }
+    50%{ transform:translateY(-7px) rotate(calc(var(--note-tilt) - 3deg)); }
+  }
+  .work-stack-card:nth-child(1) .work-card-note{ --note-tilt:5deg;  --note-delay:0s;   --note-dur:5.6s; }
+  .work-stack-card:nth-child(2) .work-card-note{ --note-tilt:-4deg; --note-delay:.6s;  --note-dur:6.4s; }
+  .work-stack-card:nth-child(3) .work-card-note{ --note-tilt:3deg;  --note-delay:1.1s; --note-dur:5.1s; }
+  .work-stack-card:nth-child(4) .work-card-note{ --note-tilt:-5deg; --note-delay:.3s;  --note-dur:6.8s; }
+  .work-stack-card:nth-child(5) .work-card-note{ --note-tilt:4deg;  --note-delay:.9s;  --note-dur:5.9s; }
+  /* A flower perched on each note -- static, no bob or sway. Each card shifts
+     the same sage-ring-blossom asset to a different pastel hue via filter so
+     the five notes don't all wear the same flower color. */
+  .work-card-flower{
+    position:absolute; top:-20px; left:50%; width:32px; height:32px; margin:0;
+    transform:translateX(-50%) rotate(-8deg);
+    z-index:2; pointer-events:none;
+  }
+  .work-card-flower img{ display:block; width:100%; height:100%; }
+  .work-stack-card:nth-child(1) .work-card-flower img{ filter:hue-rotate(0deg); }
+  .work-stack-card:nth-child(2) .work-card-flower img{ filter:hue-rotate(76deg) saturate(1.3); }
+  .work-stack-card:nth-child(3) .work-card-flower img{ filter:hue-rotate(146deg) saturate(1.3); }
+  .work-stack-card:nth-child(4) .work-card-flower img{ filter:hue-rotate(201deg) saturate(1.3); }
+  .work-stack-card:nth-child(5) .work-card-flower img{ filter:hue-rotate(251deg) saturate(1.3); }
   .work-stack-content{ flex:0 0 35.1667%; display:flex; flex-direction:column; justify-content:space-between; gap:var(--space-5); padding:var(--space-4); min-width:0; }
   .work-stack-text{ display:flex; flex-direction:column; gap:var(--space-4); }
   .work-stack-head{ display:flex; flex-direction:column; gap:10px; }
@@ -261,10 +347,10 @@
   /* Layered card entrance: the card settles in first, then its image and text
      layers settle a beat after at slightly different distances -- a simple,
      scroll-triggered reveal with no pinning, no scroll-jacking, no background motion. */
-  .work-stack-card{ opacity:0; transform:translateY(40px); transition:opacity .7s var(--ease-out), transform .7s var(--ease-out), box-shadow .2s var(--ease-out); }
-  .work-stack-card.is-visible{ opacity:1; transform:translateY(0); }
+  .work-stack-card{ opacity:0; transform:translateY(40px) rotate(var(--card-tilt)); transition:opacity .7s var(--ease-out), transform .7s var(--ease-out), filter .2s var(--ease-out); }
+  .work-stack-card.is-visible{ opacity:1; transform:translateY(0) rotate(var(--card-tilt)); }
   @media (hover:hover) and (pointer:fine){
-    .work-stack-card:hover{ box-shadow:0 16px 40px -18px rgba(20,21,26,.22); }
+    .work-stack-card:hover{ filter:drop-shadow(0 8px 12px rgba(20,21,26,.18)); }
   }
   .work-stack-media{ transform:translateY(22px); transition:transform .8s var(--ease-out) .08s; }
   .work-stack-card.is-visible .work-stack-media{ transform:translateY(0); }
@@ -272,9 +358,15 @@
   .work-stack-card.is-visible .work-stack-content{ transform:translateY(0); opacity:1; }
 
   @media (max-width:860px){
-    .work-stack-card{ flex-direction:column; aspect-ratio:auto; }
+    .work-stack-card{ --card-tilt:-.55deg; flex-direction:column; aspect-ratio:auto; }
+    .work-stack-card:nth-child(even){ --card-tilt:.55deg; }
+    .work-card-note{ right:4px; width:128px; min-height:68px; padding:10px 12px; font-size:1.25rem; }
     .work-stack-content{ flex-basis:auto; }
     .work-stack-media{ order:-1; aspect-ratio:8/5; flex:0 0 auto; }
+  }
+  @media (max-width:640px){
+    .work-title{ margin-bottom:80px; }
+    .work-stack{ gap:80px; }
   }
 
   /* ---------- Work: pinned overlapping-card stack (tablet/desktop only) ----------
@@ -283,10 +375,10 @@
      stays exactly as it was. All 5 cards share one grid cell (classic CSS-grid
      overlap trick) so GSAP only ever has to touch `transform`, nothing else. */
   @media (min-width:641px){
-    .work-stack.is-stacked{ display:grid; height:100vh; align-items:start; padding-top:calc(var(--header-h) + var(--space-5)); gap:0; overflow:hidden; }
+    .work-stack.is-stacked{ display:grid; height:100vh; align-items:start; padding-top:calc(var(--header-h) + var(--space-7)); gap:0; overflow:visible clip; }
     .work-stack.is-stacked .work-stack-card{
       grid-area:1/1/2/2; width:100%; opacity:1;
-      transition:box-shadow .2s var(--ease-out);
+      transition:filter .2s var(--ease-out);
     }
     .work-stack.is-stacked .work-stack-media,
     .work-stack.is-stacked .work-stack-content{ opacity:1; transform:none; transition:none; }
@@ -575,6 +667,7 @@
           <div class="work-stack-media">
             <img src="assets/work-agami.svg" alt="Agami banking app screens showing a loan dashboard, savings options, and transaction history in Bangla" loading="lazy" decoding="async">
           </div>
+          <p class="work-card-note"><span class="work-card-flower" aria-hidden="true"><img src="assets/sage-ring-blossom.svg" alt="" loading="lazy" decoding="async"></span>Show balances first.</p>
         </article>
 
         <article class="work-stack-card">
@@ -591,6 +684,7 @@
           <div class="work-stack-media">
             <img src="assets/work-edms.svg" alt="Brac Smart MF enterprise app screens showing module list, master roll list, and batch details form" loading="lazy" decoding="async">
           </div>
+          <p class="work-card-note"><span class="work-card-flower" aria-hidden="true"><img src="assets/sage-ring-blossom.svg" alt="" loading="lazy" decoding="async"></span>Show each payout step.</p>
         </article>
 
         <article class="work-stack-card">
@@ -607,6 +701,7 @@
           <div class="work-stack-media">
             <img src="assets/work-sdp.svg" alt="SDP Career Hub dashboard showing onboarding, counseling session, and profile completion progress" loading="lazy" decoding="async">
           </div>
+          <p class="work-card-note"><span class="work-card-flower" aria-hidden="true"><img src="assets/sage-ring-blossom.svg" alt="" loading="lazy" decoding="async"></span>Guide the next step.</p>
         </article>
 
         <article class="work-stack-card">
@@ -623,6 +718,7 @@
           <div class="work-stack-media">
             <img src="assets/work-soppiya.svg" alt="Soppiya SaaS dashboard showing a product management table with status, inventory and sales channels" loading="lazy" decoding="async">
           </div>
+          <p class="work-card-note"><span class="work-card-flower" aria-hidden="true"><img src="assets/sage-ring-blossom.svg" alt="" loading="lazy" decoding="async"></span>Group store controls.</p>
         </article>
 
         <article class="work-stack-card">
@@ -639,6 +735,7 @@
           <div class="work-stack-media">
             <img src="assets/work-design-system.svg" alt="Design System playbook showing typography, iconography, color palette, buttons, tables and form field specimens" loading="lazy" decoding="async">
           </div>
+          <p class="work-card-note"><span class="work-card-flower" aria-hidden="true"><img src="assets/sage-ring-blossom.svg" alt="" loading="lazy" decoding="async"></span>Reuse familiar patterns.</p>
         </article>
 
       </div>
@@ -1343,6 +1440,13 @@
       return stack.querySelector('.photo-card.' + cls);
     }).filter(Boolean);
     if(order.length < 2) return;
+
+    if('IntersectionObserver' in window){
+      var visibility = new IntersectionObserver(function(entries){
+        stack.classList.toggle('in-view', entries[entries.length - 1].isIntersecting);
+      });
+      visibility.observe(stack);
+    }
 
     var DRAG_THRESHOLD = 90;   // px of horizontal travel that commits a swipe
     var ROTATION_FACTOR = 0.06; // deg of rotation per px dragged
